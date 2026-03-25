@@ -1,0 +1,1242 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+type Language = 'en' | 'vi';
+type Page = 'home' | 'login' | 'dashboard' | 'lessons' | 'lesson-detail';
+type LessonStatus = 'not_started' | 'in_progress' | 'completed';
+
+type QuizItem = {
+  q: string;
+  options: string[];
+  answer: number;
+};
+
+type Lesson = {
+  title: string;
+  level: string;
+  duration: string;
+  type: string;
+  topic: string;
+  difficulty: string;
+  progress: string;
+  audioUrl: string;
+  transcript: string;
+  tasks: string[];
+  quiz: QuizItem[];
+};
+
+type User = {
+  email: string;
+  password: string;
+  name: string;
+  role: 'student' | 'teacher';
+  className: string;
+  level: string;
+};
+
+type ProgressItem = {
+  status: LessonStatus;
+  bestScore: number;
+  latestScore: number;
+};
+
+type ProgressMap = Record<number, ProgressItem>;
+
+export default function EnglishListeningStarter() {
+  const demoUsers: Record<string, User> = {
+    student: {
+      email: 'student10@example.com',
+      password: '123456',
+      name: 'Nguyen Minh Anh',
+      role: 'student',
+      className: '10A1',
+      level: 'A2',
+    },
+    teacher: {
+      email: 'teacher10@example.com',
+      password: '123456',
+      name: 'Ms. Lan',
+      role: 'teacher',
+      className: 'Grade 10',
+      level: 'B1',
+    },
+  };
+
+  const [language, setLanguage] = useState<Language>('en');
+  const [currentPage, setCurrentPage] = useState<Page>('home');
+  const [selectedLesson, setSelectedLesson] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [levelFilter, setLevelFilter] = useState('all');
+  const [topicFilter, setTopicFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showTranscript, setShowTranscript] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('student10@example.com');
+  const [loginPassword, setLoginPassword] = useState('123456');
+  const [loginError, setLoginError] = useState('');
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [studentProgress, setStudentProgress] = useState<ProgressMap>({});
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedUser = localStorage.getItem('elh10_current_user');
+      const savedProgress = localStorage.getItem('elh10_progress');
+      if (savedUser) setCurrentUser(JSON.parse(savedUser) as User);
+      if (savedProgress) setStudentProgress(JSON.parse(savedProgress) as ProgressMap);
+    } catch {
+      // ignore storage errors in demo
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        localStorage.setItem('elh10_current_user', JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem('elh10_current_user');
+      }
+      localStorage.setItem('elh10_progress', JSON.stringify(studentProgress));
+    } catch {
+      // ignore storage errors in demo
+    }
+  }, [currentUser, studentProgress]);
+
+  const content = useMemo(() => {
+    const translations = {
+      en: {
+        brand: 'English Listening Hub 10',
+        subtitle: 'A listening practice platform for Grade 10 students',
+        signIn: 'Sign In',
+        getStarted: 'Get Started',
+        starterVersion: 'Starter Version',
+        heroTitle: 'A smart listening website for Grade 10 students',
+        heroDesc:
+          'Students can practise listening through levels from A1 to C2, complete interactive tasks, track their progress, and receive suitable lesson recommendations.',
+        startLearning: 'Start Learning',
+        roadmap: 'View Development Roadmap',
+        learningOverview: 'Learning Overview',
+        demoUi: 'Demo UI',
+        currentLevel: 'Current Level',
+        lessonsCompleted: 'Lessons Completed',
+        averageScore: 'Average Score',
+        learningStreak: 'Learning Streak',
+        recommendedLessons: 'Recommended Lessons',
+        levelSystem: 'Level System',
+        levelNote: 'Complete levels for long-term expansion',
+        levelButton: 'View Lesson',
+        coreFeatures: 'Core Features',
+        nextSteps: 'Recommended Next Steps',
+        footerDesc: 'A starting point for an AI-powered listening platform.',
+        buildPhase2: 'Build Phase 2',
+        languageLabel: 'Interface Language',
+        english: 'English',
+        vietnamese: 'Vietnamese',
+        navHome: 'Home',
+        navLessons: 'Lessons',
+        navLessonDetail: 'Lesson Detail',
+        navLogin: 'Login',
+        teacherArea: 'Teacher Area',
+        welcomeBack: 'Welcome back',
+        loginDesc: 'Sign in to continue your listening journey and track your progress.',
+        email: 'Email address',
+        password: 'Password',
+        rememberMe: 'Remember me',
+        forgotPassword: 'Forgot password?',
+        studentLogin: 'Student Login',
+        demoAccount: 'Demo accounts: student10@example.com / 123456 • teacher10@example.com / 123456',
+        allLessons: 'All Lessons',
+        filterByLevel: 'Filter by level',
+        topicFilterLabel: 'Filter by topic',
+        searchLessons: 'Search lessons',
+        searchPlaceholder: 'Type a topic or skill...',
+        filterAll: 'All',
+        clearFilters: 'Clear Filters',
+        noLessons: 'No lessons match your filters.',
+        lessonOverview: 'Lesson Overview',
+        lessonTranscript: 'Transcript Preview',
+        lessonTasks: 'Practice Tasks',
+        playAudio: 'Play Audio',
+        pauseAudio: 'Pause Audio',
+        audioReady: 'Audio ready',
+        showTranscript: 'Show Transcript',
+        hideTranscript: 'Hide Transcript',
+        completeTask: 'Complete Task',
+        backToLessons: 'Back to Lessons',
+        duration: 'Duration',
+        topic: 'Topic',
+        difficulty: 'Difficulty',
+        progress: 'Progress',
+        practiceQuiz: 'Listening Quiz',
+        submitAnswers: 'Submit Answers',
+        tryAgain: 'Try Again',
+        yourScore: 'Your Score',
+        correctAnswer: 'Correct answer',
+        selectedAnswer: 'Your answer',
+        notAnswered: 'Not answered',
+        audioMock: 'Audio Player',
+        audioMockDesc: 'Use the built-in player or the custom play/pause button below.',
+        nowPlaying: 'Now playing...',
+        paused: 'Paused',
+        dashboard: 'Dashboard',
+        profile: 'Profile',
+        signOut: 'Sign Out',
+        invalidLogin: 'Incorrect email or password.',
+        studentDashboard: 'Student Dashboard',
+        teacherDashboard: 'Teacher Dashboard',
+        welcomeUser: 'Welcome',
+        role: 'Role',
+        classLabel: 'Class',
+        overallProgress: 'Overall Progress',
+        lessonsStarted: 'Lessons Started',
+        bestScore: 'Best Score',
+        recentResult: 'Recent Result',
+        continueLearning: 'Continue Learning',
+        lessonStatus: 'Lesson Status',
+        completed: 'Completed',
+        inProgress: 'In progress',
+        notStarted: 'Not started',
+        saveAndFinish: 'Save Result',
+        lessonsBrowseText: 'Browse listening lessons by topic, skill, and level.',
+        teacherPanelText1: 'Teachers can upload audio, assign listening tasks, and monitor student performance by class.',
+        teacherPanelText2: 'This starter interface is ready to expand into a complete school listening platform.',
+        classes: 'Classes',
+        lessonsLabel: 'Lessons',
+        students: 'Students',
+        reports: 'Reports',
+        levels: [
+          { code: 'A1', title: 'Starter', desc: 'Basic vocabulary, short sentences, and slow listening practice.' },
+          { code: 'A2', title: 'Elementary', desc: 'Simple conversations and familiar everyday topics.' },
+          { code: 'B1', title: 'Intermediate', desc: 'Listening for main ideas, details, and key information.' },
+          { code: 'B2', title: 'Upper-Intermediate', desc: 'Inference, speaker attitude, and longer listening tasks.' },
+          { code: 'C1', title: 'Advanced', desc: 'Academic listening and deeper language analysis.' },
+          { code: 'C2', title: 'Proficient', desc: 'Very advanced level for future expansion.' },
+        ],
+        features: [
+          'Listening practice by level',
+          'Multiple-choice and gap-fill exercises',
+          'Learning progress tracking',
+          'Recommended lessons for each student',
+          'Dedicated teacher area',
+          'Ready for AI integration in later stages',
+        ],
+        sampleLessons: [
+          {
+            title: 'Family Life',
+            level: 'A2',
+            duration: '08 mins',
+            type: 'Short dialogue',
+            topic: 'Family',
+            difficulty: 'Easy',
+            progress: '70%',
+            audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+            transcript:
+              'Anna: Do you often help with housework at home?\nTom: Yes, I usually wash the dishes and tidy my room after dinner.\nAnna: That sounds great. Sharing chores makes family life better.',
+            tasks: ['Choose the best title.', 'Tick the chores Tom does.', 'Complete one missing word.'],
+            quiz: [
+              {
+                q: 'What does Tom usually do after dinner?',
+                options: ['Play games', 'Wash the dishes and tidy his room', 'Go to bed immediately', 'Watch television'],
+                answer: 1,
+              },
+              {
+                q: 'What is the main idea of the conversation?',
+                options: ['Family trips are exciting', 'Sharing chores improves family life', 'Dinner is the best time to study', 'Tom dislikes helping at home'],
+                answer: 1,
+              },
+            ],
+          },
+          {
+            title: 'Healthy Lifestyle',
+            level: 'B1',
+            duration: '10 mins',
+            type: 'Listening for gist',
+            topic: 'Health',
+            difficulty: 'Medium',
+            progress: '45%',
+            audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+            transcript:
+              'The speaker talks about simple habits for a healthy lifestyle, including regular exercise, enough sleep, and balanced meals. Teenagers should also reduce screen time before bed.',
+            tasks: ['Choose the main idea.', 'Answer two detail questions.', 'Match habits with benefits.'],
+            quiz: [
+              {
+                q: 'Which habit is NOT mentioned?',
+                options: ['Regular exercise', 'Enough sleep', 'Balanced meals', 'Daily swimming'],
+                answer: 3,
+              },
+              {
+                q: 'What should teenagers reduce before bed?',
+                options: ['Homework', 'Screen time', 'Water intake', 'Reading'],
+                answer: 1,
+              },
+            ],
+          },
+          {
+            title: 'Music and Emotions',
+            level: 'B1',
+            duration: '12 mins',
+            type: 'Multiple choice + gap fill',
+            topic: 'Music',
+            difficulty: 'Medium',
+            progress: '20%',
+            audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+            transcript:
+              'Music can influence emotions in many ways. Slow music may help people relax, while energetic songs can improve motivation during exercise or study breaks.',
+            tasks: ['Pick the correct statement.', 'Fill in two missing words.', 'Identify the speaker’s opinion.'],
+            quiz: [
+              {
+                q: 'What can slow music help people do?',
+                options: ['Run faster', 'Relax', 'Cook better', 'Wake up earlier'],
+                answer: 1,
+              },
+              {
+                q: 'Energetic songs may improve motivation during...',
+                options: ['sleep', 'exercise or study breaks', 'long meetings', 'driving only'],
+                answer: 1,
+              },
+            ],
+          },
+        ] as Lesson[],
+        stepList: [
+          '1. Build a login system for students, teachers, and administrators.',
+          '2. Create a lesson list page and individual lesson detail pages.',
+          '3. Integrate an audio player, transcript display, and auto-marking tasks.',
+          '4. Add a database to store users, lessons, and learning results.',
+          '5. Integrate AI for lesson recommendations and listening-error analysis later.',
+        ],
+      },
+      vi: {
+        brand: 'English Listening Hub 10',
+        subtitle: 'Nền tảng luyện nghe dành cho học sinh lớp 10',
+        signIn: 'Đăng nhập',
+        getStarted: 'Bắt đầu',
+        starterVersion: 'Phiên bản khởi đầu',
+        heroTitle: 'Website luyện nghe thông minh cho học sinh lớp 10',
+        heroDesc:
+          'Học sinh có thể luyện nghe qua các cấp độ từ A1 đến C2, làm bài tập tương tác, theo dõi tiến bộ và nhận gợi ý bài học phù hợp.',
+        startLearning: 'Bắt đầu học',
+        roadmap: 'Xem lộ trình phát triển',
+        learningOverview: 'Tổng quan học tập',
+        demoUi: 'Giao diện mẫu',
+        currentLevel: 'Trình độ hiện tại',
+        lessonsCompleted: 'Bài đã học',
+        averageScore: 'Điểm trung bình',
+        learningStreak: 'Chuỗi ngày học',
+        recommendedLessons: 'Bài học gợi ý',
+        levelSystem: 'Hệ thống cấp độ',
+        levelNote: 'Đầy đủ các cấp độ để mở rộng lâu dài',
+        levelButton: 'Xem bài học',
+        coreFeatures: 'Tính năng cốt lõi',
+        nextSteps: 'Các bước tiếp theo',
+        footerDesc: 'Điểm khởi đầu cho một nền tảng luyện nghe tích hợp AI.',
+        buildPhase2: 'Xây dựng giai đoạn 2',
+        languageLabel: 'Ngôn ngữ giao diện',
+        english: 'Tiếng Anh',
+        vietnamese: 'Tiếng Việt',
+        navHome: 'Trang chủ',
+        navLessons: 'Bài học',
+        navLessonDetail: 'Chi tiết bài học',
+        navLogin: 'Đăng nhập',
+        teacherArea: 'Khu vực giáo viên',
+        welcomeBack: 'Chào mừng trở lại',
+        loginDesc: 'Đăng nhập để tiếp tục hành trình luyện nghe và theo dõi tiến bộ của bạn.',
+        email: 'Địa chỉ email',
+        password: 'Mật khẩu',
+        rememberMe: 'Ghi nhớ đăng nhập',
+        forgotPassword: 'Quên mật khẩu?',
+        studentLogin: 'Đăng nhập học sinh',
+        demoAccount: 'Tài khoản mẫu: student10@example.com / 123456 • teacher10@example.com / 123456',
+        allLessons: 'Tất cả bài học',
+        filterByLevel: 'Lọc theo cấp độ',
+        topicFilterLabel: 'Lọc theo chủ đề',
+        searchLessons: 'Tìm bài học',
+        searchPlaceholder: 'Nhập chủ đề hoặc kỹ năng...',
+        filterAll: 'Tất cả',
+        clearFilters: 'Xóa bộ lọc',
+        noLessons: 'Không có bài học phù hợp với bộ lọc.',
+        lessonOverview: 'Tổng quan bài học',
+        lessonTranscript: 'Xem trước transcript',
+        lessonTasks: 'Bài tập luyện tập',
+        playAudio: 'Phát âm thanh',
+        pauseAudio: 'Tạm dừng',
+        audioReady: 'Audio sẵn sàng',
+        showTranscript: 'Hiện transcript',
+        hideTranscript: 'Ẩn transcript',
+        completeTask: 'Làm bài',
+        backToLessons: 'Quay lại danh sách',
+        duration: 'Thời lượng',
+        topic: 'Chủ đề',
+        difficulty: 'Độ khó',
+        progress: 'Tiến độ',
+        practiceQuiz: 'Bài kiểm tra nghe',
+        submitAnswers: 'Nộp bài',
+        tryAgain: 'Làm lại',
+        yourScore: 'Điểm của bạn',
+        correctAnswer: 'Đáp án đúng',
+        selectedAnswer: 'Bạn chọn',
+        notAnswered: 'Chưa trả lời',
+        audioMock: 'Trình phát audio',
+        audioMockDesc: 'Dùng trình phát có sẵn hoặc nút phát/tạm dừng bên dưới.',
+        nowPlaying: 'Đang phát...',
+        paused: 'Đã dừng',
+        dashboard: 'Bảng điều khiển',
+        profile: 'Hồ sơ',
+        signOut: 'Đăng xuất',
+        invalidLogin: 'Sai email hoặc mật khẩu.',
+        studentDashboard: 'Bảng điều khiển học sinh',
+        teacherDashboard: 'Bảng điều khiển giáo viên',
+        welcomeUser: 'Xin chào',
+        role: 'Vai trò',
+        classLabel: 'Lớp',
+        overallProgress: 'Tiến độ tổng thể',
+        lessonsStarted: 'Bài đã bắt đầu',
+        bestScore: 'Điểm cao nhất',
+        recentResult: 'Kết quả gần nhất',
+        continueLearning: 'Tiếp tục học',
+        lessonStatus: 'Trạng thái bài học',
+        completed: 'Hoàn thành',
+        inProgress: 'Đang học',
+        notStarted: 'Chưa học',
+        saveAndFinish: 'Lưu kết quả',
+        lessonsBrowseText: 'Xem các bài luyện nghe theo chủ đề, kỹ năng và cấp độ.',
+        teacherPanelText1: 'Giáo viên có thể tải audio lên, giao bài nghe và theo dõi kết quả học sinh theo lớp.',
+        teacherPanelText2: 'Giao diện khởi đầu này đã sẵn sàng để mở rộng thành một nền tảng luyện nghe hoàn chỉnh cho nhà trường.',
+        classes: 'Lớp học',
+        lessonsLabel: 'Bài học',
+        students: 'Học sinh',
+        reports: 'Báo cáo',
+        levels: [
+          { code: 'A1', title: 'Khởi đầu', desc: 'Từ vựng cơ bản, câu ngắn và bài nghe tốc độ chậm.' },
+          { code: 'A2', title: 'Cơ bản', desc: 'Hội thoại đơn giản và các chủ đề quen thuộc hằng ngày.' },
+          { code: 'B1', title: 'Trung cấp', desc: 'Nghe ý chính, chi tiết và thông tin quan trọng.' },
+          { code: 'B2', title: 'Trung cấp cao', desc: 'Suy luận, nhận diện thái độ người nói và bài nghe dài hơn.' },
+          { code: 'C1', title: 'Nâng cao', desc: 'Nghe học thuật và phân tích ngôn ngữ sâu hơn.' },
+          { code: 'C2', title: 'Thành thạo', desc: 'Mức rất cao để mở rộng trong tương lai.' },
+        ],
+        features: [
+          'Luyện nghe theo từng cấp độ',
+          'Bài tập trắc nghiệm và điền từ',
+          'Theo dõi tiến bộ học tập',
+          'Gợi ý bài học phù hợp cho từng học sinh',
+          'Khu vực riêng dành cho giáo viên',
+          'Sẵn sàng tích hợp AI ở các giai đoạn sau',
+        ],
+        sampleLessons: [
+          {
+            title: 'Family Life',
+            level: 'A2',
+            duration: '08 phút',
+            type: 'Hội thoại ngắn',
+            topic: 'Gia đình',
+            difficulty: 'Dễ',
+            progress: '70%',
+            audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+            transcript:
+              'Anna: Do you often help with housework at home?\nTom: Yes, I usually wash the dishes and tidy my room after dinner.\nAnna: That sounds great. Sharing chores makes family life better.',
+            tasks: ['Chọn tiêu đề phù hợp nhất.', 'Đánh dấu các việc nhà Tom làm.', 'Điền một từ còn thiếu.'],
+            quiz: [
+              {
+                q: 'Tom thường làm gì sau bữa tối?',
+                options: ['Chơi game', 'Rửa bát và dọn phòng', 'Đi ngủ ngay', 'Xem tivi'],
+                answer: 1,
+              },
+              {
+                q: 'Ý chính của đoạn hội thoại là gì?',
+                options: ['Đi du lịch cùng gia đình rất thú vị', 'Chia sẻ việc nhà giúp cuộc sống gia đình tốt hơn', 'Bữa tối là lúc tốt nhất để học', 'Tom không thích giúp việc nhà'],
+                answer: 1,
+              },
+            ],
+          },
+          {
+            title: 'Healthy Lifestyle',
+            level: 'B1',
+            duration: '10 phút',
+            type: 'Nghe lấy ý chính',
+            topic: 'Sức khỏe',
+            difficulty: 'Trung bình',
+            progress: '45%',
+            audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+            transcript:
+              'The speaker talks about simple habits for a healthy lifestyle, including regular exercise, enough sleep, and balanced meals. Teenagers should also reduce screen time before bed.',
+            tasks: ['Chọn ý chính của bài.', 'Trả lời hai câu hỏi chi tiết.', 'Nối thói quen với lợi ích.'],
+            quiz: [
+              {
+                q: 'Thói quen nào KHÔNG được nhắc đến?',
+                options: ['Tập thể dục đều đặn', 'Ngủ đủ giấc', 'Ăn uống cân bằng', 'Bơi hằng ngày'],
+                answer: 3,
+              },
+              {
+                q: 'Thanh thiếu niên nên giảm điều gì trước khi ngủ?',
+                options: ['Làm bài tập', 'Thời gian màn hình', 'Uống nước', 'Đọc sách'],
+                answer: 1,
+              },
+            ],
+          },
+          {
+            title: 'Music and Emotions',
+            level: 'B1',
+            duration: '12 phút',
+            type: 'Trắc nghiệm + điền từ',
+            topic: 'Âm nhạc',
+            difficulty: 'Trung bình',
+            progress: '20%',
+            audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+            transcript:
+              'Music can influence emotions in many ways. Slow music may help people relax, while energetic songs can improve motivation during exercise or study breaks.',
+            tasks: ['Chọn phát biểu đúng.', 'Điền hai từ còn thiếu.', 'Xác định quan điểm của người nói.'],
+            quiz: [
+              {
+                q: 'Nhạc chậm có thể giúp mọi người làm gì?',
+                options: ['Chạy nhanh hơn', 'Thư giãn', 'Nấu ăn tốt hơn', 'Dậy sớm hơn'],
+                answer: 1,
+              },
+              {
+                q: 'Các bài hát sôi động có thể tăng động lực khi nào?',
+                options: ['khi ngủ', 'khi tập thể dục hoặc nghỉ học giữa giờ', 'trong cuộc họp dài', 'chỉ khi lái xe'],
+                answer: 1,
+              },
+            ],
+          },
+        ] as Lesson[],
+        stepList: [
+          '1. Xây dựng hệ thống đăng nhập cho học sinh, giáo viên và quản trị viên.',
+          '2. Tạo trang danh sách bài học và trang chi tiết từng bài nghe.',
+          '3. Tích hợp trình phát âm thanh, transcript và bài tập chấm tự động.',
+          '4. Thêm cơ sở dữ liệu để lưu người dùng, bài học và kết quả học tập.',
+          '5. Tích hợp AI để gợi ý bài học và phân tích lỗi nghe ở giai đoạn sau.',
+        ],
+      },
+    };
+
+    return translations[language];
+  }, [language]);
+
+  const lessons = content.sampleLessons;
+  const lesson = lessons[selectedLesson] ?? lessons[0];
+  const topicOptions = [content.filterAll, ...Array.from(new Set(lessons.map((item) => item.topic)))];
+  const filteredLessons = lessons.filter((item) => {
+    const levelOk = levelFilter === 'all' || item.level === levelFilter;
+    const topicOk = topicFilter === 'all' || item.topic === topicFilter;
+    const searchOk = !searchTerm || `${item.title} ${item.topic} ${item.type}`.toLowerCase().includes(searchTerm.toLowerCase());
+    return levelOk && topicOk && searchOk;
+  });
+
+  const totalQuestions = lesson.quiz.length;
+  const correctCount = lesson.quiz.reduce((acc, item, idx) => acc + (quizAnswers[idx] === item.answer ? 1 : 0), 0);
+
+  const getLessonProgress = (idx: number): ProgressItem => {
+    return studentProgress[idx] || { status: 'not_started', bestScore: 0, latestScore: 0 };
+  };
+
+  const progressSummary = {
+    lessonsStarted: Object.keys(studentProgress).length,
+    bestScore: Math.max(0, ...Object.values(studentProgress).map((item) => item.bestScore || 0)),
+    latestScore: studentProgress[selectedLesson]?.latestScore || 0,
+    completionRate: lessons.length
+      ? Math.round((Object.values(studentProgress).filter((item) => item.status === 'completed').length / lessons.length) * 100)
+      : 0,
+  };
+
+  const resetLessonState = () => {
+    setIsPlaying(false);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    setShowTranscript(false);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+  };
+
+  const changeLesson = (idx: number) => {
+    setSelectedLesson(idx);
+    setCurrentPage('lesson-detail');
+    resetLessonState();
+  };
+
+  const handleLogin = () => {
+    const user = Object.values(demoUsers).find((item) => item.email === loginEmail && item.password === loginPassword);
+    if (!user) {
+      setLoginError(content.invalidLogin);
+      return;
+    }
+    setCurrentUser(user);
+    setLoginError('');
+    setCurrentPage('dashboard');
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentPage('home');
+  };
+
+  const toggleAudio = async () => {
+    if (!audioRef.current) return;
+    try {
+      if (isPlaying) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        await audioRef.current.play();
+        setIsPlaying(true);
+      }
+    } catch {
+      setIsPlaying(false);
+    }
+  };
+
+  const saveLessonResult = () => {
+    const percent = totalQuestions ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    setStudentProgress((prev) => {
+      const old = prev[selectedLesson] || { status: 'not_started' as LessonStatus, bestScore: 0, latestScore: 0 };
+      return {
+        ...prev,
+        [selectedLesson]: {
+          status: percent >= 100 ? 'completed' : 'in_progress',
+          bestScore: Math.max(old.bestScore || 0, percent),
+          latestScore: percent,
+        },
+      };
+    });
+  };
+
+  const StatCard = ({ label, value }: { label: string; value: string }) => (
+    <div className="rounded-2xl bg-slate-100 p-4">
+      <p className="text-sm text-slate-500">{label}</p>
+      <p className="text-2xl font-bold mt-1">{value}</p>
+    </div>
+  );
+
+  const InfoTile = ({ label, value, dark = false }: { label: string; value: string; dark?: boolean }) => (
+    <div className={`rounded-2xl p-4 ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+      <p className={`text-sm ${dark ? 'text-slate-300' : 'text-slate-500'}`}>{label}</p>
+      <p className="text-2xl font-bold mt-1">{value}</p>
+    </div>
+  );
+
+  const NavButton = ({ page, label }: { page: Page; label: string }) => (
+    <button
+      onClick={() => setCurrentPage(page)}
+      className={`px-4 py-2 rounded-2xl text-sm font-medium transition ${
+        currentPage === page ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+      }`}
+    >
+      {label}
+    </button>
+  );
+
+  const Header = () => (
+    <header className="border-b bg-white/90 backdrop-blur sticky top-0 z-20">
+      <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">{content.brand}</h1>
+            <p className="text-sm text-slate-500">{content.subtitle}</p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div className="flex items-center gap-2 bg-slate-100 rounded-2xl px-3 py-2">
+              <span className="text-sm font-medium text-slate-600">{content.languageLabel}:</span>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as Language)}
+                className="bg-transparent text-sm font-medium outline-none"
+              >
+                <option value="en">{content.english}</option>
+                <option value="vi">{content.vietnamese}</option>
+              </select>
+            </div>
+
+            <div className="flex gap-3">
+              {currentUser ? (
+                <>
+                  <button
+                    onClick={() => setCurrentPage('dashboard')}
+                    className="px-4 py-2 rounded-2xl border border-slate-300 hover:bg-slate-100 transition"
+                  >
+                    {content.profile}
+                  </button>
+                  <button onClick={handleLogout} className="px-4 py-2 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+                    {content.signOut}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setCurrentPage('login')}
+                    className="px-4 py-2 rounded-2xl border border-slate-300 hover:bg-slate-100 transition"
+                  >
+                    {content.signIn}
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage('lessons')}
+                    className="px-4 py-2 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition"
+                  >
+                    {content.getStarted}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <NavButton page="home" label={content.navHome} />
+          <NavButton page="lessons" label={content.navLessons} />
+          <NavButton page="lesson-detail" label={content.navLessonDetail} />
+          <NavButton page="login" label={content.navLogin} />
+          {currentUser && <NavButton page="dashboard" label={content.dashboard} />}
+        </div>
+      </div>
+    </header>
+  );
+
+  const HomePage = () => (
+    <>
+      <section className="max-w-7xl mx-auto px-6 py-14 grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+          <div className="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-4">
+            {content.starterVersion}
+          </div>
+          <h2 className="text-4xl lg:text-5xl font-bold leading-tight">{content.heroTitle}</h2>
+          <p className="mt-5 text-lg text-slate-600 leading-8">{content.heroDesc}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button
+              onClick={() => setCurrentPage('lessons')}
+              className="px-5 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition shadow"
+            >
+              {content.startLearning}
+            </button>
+            <button className="px-5 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 transition">
+              {content.roadmap}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-4">
+          <div className="bg-white rounded-3xl shadow-sm border p-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xl font-semibold">{content.learningOverview}</h3>
+              <span className="text-sm px-3 py-1 rounded-full bg-green-100 text-green-700">{content.demoUi}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <StatCard label={content.currentLevel} value="A2" />
+              <StatCard label={content.lessonsCompleted} value="12" />
+              <StatCard label={content.averageScore} value="8.4" />
+              <StatCard label={content.learningStreak} value={language === 'en' ? '7 days' : '7 ngày'} />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow-sm border p-6">
+            <h3 className="text-xl font-semibold mb-4">{content.recommendedLessons}</h3>
+            <div className="space-y-3">
+              {lessons.slice(0, 3).map((item, idx) => (
+                <div
+                  key={`${item.title}-${idx}`}
+                  className="flex items-center justify-between rounded-2xl border p-4 hover:bg-slate-50 transition cursor-pointer"
+                  onClick={() => changeLesson(idx)}
+                >
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-sm text-slate-500">
+                      {item.type} • {item.duration}
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm font-medium">{item.level}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="max-w-7xl mx-auto px-6 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-2xl font-bold">{content.levelSystem}</h3>
+          <p className="text-slate-500">{content.levelNote}</p>
+        </div>
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {content.levels.map((item) => (
+            <div key={item.code} className="bg-white rounded-3xl border shadow-sm p-6 hover:-translate-y-1 transition">
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">{item.code}</span>
+                <span className="text-sm px-3 py-1 rounded-full bg-slate-100">Level</span>
+              </div>
+              <h4 className="mt-4 text-xl font-semibold">{item.title}</h4>
+              <p className="mt-2 text-slate-600 leading-7">{item.desc}</p>
+              <button
+                onClick={() => setCurrentPage('lessons')}
+                className="mt-5 px-4 py-2 rounded-2xl border border-slate-300 hover:bg-slate-100 transition"
+              >
+                {content.levelButton}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="max-w-7xl mx-auto px-6 py-14 grid lg:grid-cols-2 gap-8">
+        <div className="bg-white rounded-3xl border shadow-sm p-8">
+          <h3 className="text-2xl font-bold mb-4">{content.coreFeatures}</h3>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {content.features.map((feature, idx) => (
+              <div key={idx} className="rounded-2xl bg-slate-100 p-4 text-sm font-medium">
+                {feature}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-slate-900 text-white rounded-3xl shadow-sm p-8">
+          <h3 className="text-2xl font-bold mb-4">{content.nextSteps}</h3>
+          <div className="space-y-3 text-slate-200 leading-7">
+            {content.stepList.map((step, idx) => (
+              <p key={idx}>{step}</p>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+
+  const LoginPage = () => (
+    <section className="max-w-5xl mx-auto px-6 py-16">
+      <div className="grid lg:grid-cols-2 gap-8 items-stretch">
+        <div className="bg-white rounded-3xl border shadow-sm p-8">
+          <div className="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-4">
+            {content.studentLogin}
+          </div>
+          <h2 className="text-3xl font-bold">{content.welcomeBack}</h2>
+          <p className="mt-3 text-slate-600 leading-7">{content.loginDesc}</p>
+          <div className="mt-8 space-y-5">
+            <div>
+              <label className="block text-sm font-medium mb-2">{content.email}</label>
+              <input
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                type="email"
+                placeholder="student10@example.com"
+                className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-slate-300"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">{content.password}</label>
+              <input
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                type="password"
+                placeholder="••••••••"
+                className="w-full rounded-2xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-slate-300"
+              />
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" />
+                <span>{content.rememberMe}</span>
+              </label>
+              <button className="text-slate-500 hover:text-slate-800">{content.forgotPassword}</button>
+            </div>
+            <button onClick={handleLogin} className="w-full px-5 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+              {content.signIn}
+            </button>
+            {loginError && <p className="text-sm text-red-600 mt-3">{loginError}</p>}
+          </div>
+          <p className="mt-5 text-sm text-slate-500">{content.demoAccount}</p>
+        </div>
+
+        <div className="bg-slate-900 text-white rounded-3xl shadow-sm p-8">
+          <h3 className="text-2xl font-bold mb-4">{content.teacherArea}</h3>
+          <div className="space-y-4 text-slate-200 leading-7">
+            <p>{content.teacherPanelText1}</p>
+            <p>{content.teacherPanelText2}</p>
+            <div className="grid grid-cols-2 gap-4 pt-4">
+              <InfoTile label={content.classes} value="12" dark />
+              <InfoTile label={content.lessonsLabel} value="48" dark />
+              <InfoTile label={content.students} value="520" dark />
+              <InfoTile label={content.reports} value="Live" dark />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  const DashboardPage = () => (
+    <section className="max-w-7xl mx-auto px-6 py-14">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-8">
+        <div>
+          <h2 className="text-3xl font-bold">{currentUser?.role === 'teacher' ? content.teacherDashboard : content.studentDashboard}</h2>
+          <p className="text-slate-500 mt-2">
+            {content.welcomeUser}, {currentUser?.name || 'User'}
+          </p>
+        </div>
+        <button onClick={() => setCurrentPage('lessons')} className="px-5 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+          {content.continueLearning}
+        </button>
+      </div>
+
+      <div className="grid lg:grid-cols-4 gap-4 mb-8">
+        <StatCard label={content.role} value={currentUser?.role || '-'} />
+        <StatCard label={content.classLabel} value={currentUser?.className || '-'} />
+        <StatCard label={content.lessonsStarted} value={String(progressSummary.lessonsStarted)} />
+        <StatCard label={content.overallProgress} value={`${progressSummary.completionRate}%`} />
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white rounded-3xl border shadow-sm p-6">
+          <h3 className="text-xl font-semibold mb-4">{content.recentResult}</h3>
+          <div className="grid sm:grid-cols-2 gap-4 mb-6">
+            <InfoTile label={content.bestScore} value={`${progressSummary.bestScore}%`} />
+            <InfoTile label={content.recentResult} value={`${progressSummary.latestScore}%`} />
+          </div>
+          <div className="space-y-3">
+            {lessons.map((item, idx) => {
+              const progress = getLessonProgress(idx);
+              const statusText =
+                progress.status === 'completed'
+                  ? content.completed
+                  : progress.status === 'in_progress'
+                    ? content.inProgress
+                    : content.notStarted;
+
+              return (
+                <div key={idx} className="flex items-center justify-between rounded-2xl border p-4">
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-sm text-slate-500">
+                      {content.lessonStatus}: {statusText}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold">{progress.bestScore || 0}%</p>
+                    <button onClick={() => changeLesson(idx)} className="text-sm text-slate-500 hover:text-slate-800">
+                      {content.levelButton}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-slate-900 text-white rounded-3xl shadow-sm p-6">
+          <h3 className="text-xl font-semibold mb-4">{content.profile}</h3>
+          <div className="space-y-3 text-slate-200">
+            <p>
+              <span className="font-semibold">Email:</span> {currentUser?.email}
+            </p>
+            <p>
+              <span className="font-semibold">{content.classLabel}:</span> {currentUser?.className}
+            </p>
+            <p>
+              <span className="font-semibold">Level:</span> {currentUser?.level}
+            </p>
+            <p>
+              <span className="font-semibold">{content.role}:</span> {currentUser?.role}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  const LessonsPage = () => (
+    <section className="max-w-7xl mx-auto px-6 py-14">
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-8">
+        <div>
+          <h2 className="text-3xl font-bold">{content.allLessons}</h2>
+          <p className="text-slate-500 mt-2">{content.lessonsBrowseText}</p>
+        </div>
+
+        <div className="grid md:grid-cols-4 gap-3 w-full lg:w-auto">
+          <div className="bg-white border rounded-2xl px-4 py-3 min-w-[160px]">
+            <p className="text-xs text-slate-500 mb-1">{content.filterByLevel}</p>
+            <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className="w-full bg-transparent font-medium outline-none">
+              <option value="all">{content.filterAll}</option>
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="C1">C1</option>
+              <option value="C2">C2</option>
+            </select>
+          </div>
+
+          <div className="bg-white border rounded-2xl px-4 py-3 min-w-[180px]">
+            <p className="text-xs text-slate-500 mb-1">{content.topicFilterLabel}</p>
+            <select value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} className="w-full bg-transparent font-medium outline-none">
+              {topicOptions.map((topic) => (
+                <option key={topic} value={topic === content.filterAll ? 'all' : topic}>
+                  {topic}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="bg-white border rounded-2xl px-4 py-3 min-w-[220px]">
+            <p className="text-xs text-slate-500 mb-1">{content.searchLessons}</p>
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={content.searchPlaceholder}
+              className="w-full bg-transparent font-medium outline-none placeholder:text-slate-400"
+            />
+          </div>
+
+          <button
+            onClick={() => {
+              setLevelFilter('all');
+              setTopicFilter('all');
+              setSearchTerm('');
+            }}
+            className="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 transition"
+          >
+            {content.clearFilters}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filteredLessons.length === 0 ? (
+          <div className="col-span-full bg-white rounded-3xl border shadow-sm p-8 text-center text-slate-500">{content.noLessons}</div>
+        ) : (
+          filteredLessons.map((item) => {
+            const idx = lessons.findIndex((lessonItem) => lessonItem.title === item.title && lessonItem.level === item.level);
+            const progress = getLessonProgress(idx);
+            const statusText =
+              progress.status === 'completed'
+                ? content.completed
+                : progress.status === 'in_progress'
+                  ? content.inProgress
+                  : content.notStarted;
+
+            return (
+              <div key={`${item.title}-${item.level}`} className="bg-white rounded-3xl border shadow-sm p-6 hover:-translate-y-1 transition">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm font-medium">{item.level}</span>
+                  <span className="text-sm text-slate-500">{item.duration}</span>
+                </div>
+                <h3 className="text-xl font-semibold">{item.title}</h3>
+                <p className="mt-2 text-slate-600">{item.type}</p>
+                <div className="mt-5 space-y-2 text-sm text-slate-500">
+                  <p>
+                    {content.topic}: <span className="font-medium text-slate-700">{item.topic}</span>
+                  </p>
+                  <p>
+                    {content.lessonStatus}: <span className="font-medium text-slate-700">{statusText}</span>
+                  </p>
+                  <p>
+                    {content.difficulty}: <span className="font-medium text-slate-700">{item.difficulty}</span>
+                  </p>
+                  <p>
+                    {content.progress}: <span className="font-medium text-slate-700">{item.progress}</span>
+                  </p>
+                </div>
+                <button onClick={() => changeLesson(idx)} className="mt-6 w-full px-4 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+                  {content.levelButton}
+                </button>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+
+  const LessonDetailPage = () => (
+    <section className="max-w-7xl mx-auto px-6 py-14">
+      <div className="flex items-center justify-between mb-6">
+        <button onClick={() => setCurrentPage('lessons')} className="px-4 py-2 rounded-2xl border border-slate-300 hover:bg-slate-100 transition">
+          {content.backToLessons}
+        </button>
+        <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm font-medium">{lesson.level}</span>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white rounded-3xl border shadow-sm p-8">
+          <h2 className="text-3xl font-bold">{lesson.title}</h2>
+          <p className="mt-3 text-slate-600 leading-7">{lesson.type}</p>
+
+          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard label={content.duration} value={lesson.duration} />
+            <StatCard label={content.topic} value={lesson.topic} />
+            <StatCard label={content.difficulty} value={lesson.difficulty} />
+            <StatCard label={content.progress} value={lesson.progress} />
+          </div>
+
+          <div className="mt-8 bg-slate-100 rounded-3xl p-6">
+            <div className="flex flex-wrap gap-3 items-center justify-between">
+              <div>
+                <h3 className="text-xl font-semibold">{content.lessonOverview}</h3>
+                <p className="text-sm text-slate-500 mt-1">{content.audioMockDesc}</p>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={toggleAudio} className="px-4 py-2 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+                  {isPlaying ? content.pauseAudio : content.playAudio}
+                </button>
+                <button
+                  onClick={() => setShowTranscript((prev) => !prev)}
+                  className="px-4 py-2 rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 transition"
+                >
+                  {showTranscript ? content.hideTranscript : content.showTranscript}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-slate-300 p-6 bg-white">
+              <audio
+                ref={audioRef}
+                src={lesson.audioUrl}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onEnded={() => setIsPlaying(false)}
+                className="w-full mb-4"
+                controls
+              />
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">{content.audioMock}</p>
+                  <p className="text-sm text-slate-500">
+                    {content.audioReady} • {isPlaying ? content.nowPlaying : content.paused}
+                  </p>
+                </div>
+                <div className="w-40 h-3 bg-slate-200 rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full transition-all duration-500 ${isPlaying ? 'w-2/3 bg-slate-900' : 'w-1/4 bg-slate-400'}`} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {showTranscript && (
+            <div className="mt-6 bg-white rounded-3xl border shadow-sm p-6">
+              <h3 className="text-xl font-semibold mb-4">{content.lessonTranscript}</h3>
+              <p className="text-slate-600 leading-7 whitespace-pre-line">{lesson.transcript}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border shadow-sm p-6">
+            <h3 className="text-xl font-semibold mb-4">{content.lessonTasks}</h3>
+            <div className="space-y-3">
+              {lesson.tasks.map((task, idx) => (
+                <div key={idx} className="rounded-2xl bg-slate-100 p-4 text-sm font-medium">
+                  {idx + 1}. {task}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border shadow-sm p-6">
+            <h3 className="text-xl font-semibold mb-4">{content.practiceQuiz}</h3>
+            <div className="space-y-5">
+              {lesson.quiz.map((item, qIdx) => (
+                <div key={qIdx} className="rounded-2xl border p-4">
+                  <p className="font-semibold mb-3">
+                    {qIdx + 1}. {item.q}
+                  </p>
+                  <div className="space-y-2">
+                    {item.options.map((option, oIdx) => {
+                      const selected = quizAnswers[qIdx] === oIdx;
+                      const correct = item.answer === oIdx;
+                      const showResult = quizSubmitted;
+
+                      return (
+                        <label
+                          key={oIdx}
+                          className={`flex items-center gap-3 rounded-xl px-3 py-2 border cursor-pointer transition ${
+                            showResult && correct
+                              ? 'bg-green-50 border-green-300'
+                              : showResult && selected && !correct
+                                ? 'bg-red-50 border-red-300'
+                                : 'hover:bg-slate-50 border-slate-200'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`question-${qIdx}`}
+                            checked={selected}
+                            onChange={() => {
+                              if (!quizSubmitted) {
+                                setQuizAnswers((prev) => ({ ...prev, [qIdx]: oIdx }));
+                              }
+                            }}
+                          />
+                          <span className="text-sm">{option}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {quizSubmitted && (
+                    <div className="mt-3 text-sm space-y-1">
+                      <p>
+                        <span className="font-medium">{content.selectedAnswer}:</span>{' '}
+                        {typeof quizAnswers[qIdx] === 'number' ? item.options[quizAnswers[qIdx]] : content.notAnswered}
+                      </p>
+                      <p>
+                        <span className="font-medium">{content.correctAnswer}:</span> {item.options[item.answer]}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex gap-3">
+              {!quizSubmitted ? (
+                <button onClick={() => setQuizSubmitted(true)} className="flex-1 px-4 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+                  {content.submitAnswers}
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setQuizAnswers({});
+                    setQuizSubmitted(false);
+                  }}
+                  className="flex-1 px-4 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition"
+                >
+                  {content.tryAgain}
+                </button>
+              )}
+            </div>
+
+            {quizSubmitted && (
+              <div className="mt-4 space-y-3">
+                <div className="rounded-2xl bg-slate-100 p-4 font-semibold">
+                  {content.yourScore}: {correctCount}/{totalQuestions}
+                </div>
+                <button onClick={saveLessonResult} className="w-full px-4 py-3 rounded-2xl border border-slate-300 hover:bg-slate-100 transition">
+                  {content.saveAndFinish}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+      <Header />
+      {currentPage === 'home' && <HomePage />}
+      {currentPage === 'login' && <LoginPage />}
+      {currentPage === 'dashboard' && currentUser && <DashboardPage />}
+      {currentPage === 'lessons' && <LessonsPage />}
+      {currentPage === 'lesson-detail' && <LessonDetailPage />}
+
+      <footer className="border-t bg-white mt-8">
+        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold">{content.brand}</p>
+            <p className="text-sm text-slate-500">{content.footerDesc}</p>
+          </div>
+          <button onClick={() => setCurrentPage('login')} className="px-5 py-3 rounded-2xl bg-slate-900 text-white hover:opacity-90 transition">
+            {content.buildPhase2}
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}
